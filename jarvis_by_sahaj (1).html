@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS by Sahaj</title>
+<style>
+  :root {
+    --bg: #030612;
+    --panel: rgba(8, 12, 28, 0.92);
+    --cyan: #2b4cb8;
+    --cyan-soft: #93a8e8;
+    --pink: #1e3a8a;
+    --amber: #6082e6;
+    --line: rgba(43, 76, 184, 0.4);
+    --text: #e0e7ff;
+    --muted: #8ea3c9;
+    --warn: #6b7fd6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Consolas, sans-serif; }
+  body {
+    min-height: 100vh; background: var(--bg); color: var(--text);
+    background-image:
+      radial-gradient(circle at 50% 30%, rgba(30, 58, 138, 0.18), transparent 55%),
+      linear-gradient(rgba(43, 76, 184, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(43, 76, 184, 0.05) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    padding: 14px 24px; border-bottom: 1px solid var(--line); background: rgba(3, 6, 18, 0.96);
+  }
+  header h1 { font-size: 1.25rem; letter-spacing: 3px; color: #fff; text-shadow: 0 0 12px rgba(43, 76, 184, 0.7); }
+  header small { color: var(--cyan); letter-spacing: 2px; font-size: 0.7rem; text-transform: uppercase; }
+  #clock { font-family: Consolas, monospace; color: var(--cyan-soft); }
+
+  main {
+    flex: 1; display: grid; grid-template-columns: 270px 1fr 290px; gap: 16px;
+    padding: 16px 24px; max-width: 1400px; width: 100%; margin: 0 auto;
+  }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr 1fr; } .chat-col { grid-column: 1 / -1; order: -1; } }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  }
+  .panel h2 {
+    font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; color: var(--cyan);
+    border-bottom: 1px solid rgba(43, 76, 184, 0.25); padding-bottom: 6px; margin-top: 4px;
+  }
+
+  .core { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 0; }
+  .ring {
+    width: 110px; height: 110px; border-radius: 50%; border: 2px dashed var(--cyan);
+    display: flex; align-items: center; justify-content: center;
+    animation: spin 14s linear infinite; box-shadow: 0 0 22px rgba(43, 76, 184, 0.35);
+  }
+  .ring-in {
+    width: 80px; height: 80px; border-radius: 50%; border: 2px solid #6082e6;
+    display: flex; align-items: center; justify-content: center;
+    animation: spin 8s linear infinite reverse;
+  }
+  .orb {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle, #fff 10%, var(--cyan) 50%, #5c0a14 95%);
+    box-shadow: 0 0 26px var(--cyan);
+  }
+  .core.thinking .orb { animation: breathe 1.2s ease-in-out infinite; }
+  .core.listening .orb { background: radial-gradient(circle, #fff 10%, var(--pink) 50%, #5c0a14 95%); box-shadow: 0 0 26px var(--pink); }
+  .core.talking .orb { animation: breathe 0.35s infinite alternate; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes breathe { from { transform: scale(0.88); } to { transform: scale(1.12); } }
+  #status { font-size: 0.78rem; color: var(--cyan-soft); letter-spacing: 1.5px; text-transform: uppercase; }
+
+  .core-panel { flex-direction: row; align-items: center; gap: 18px; padding: 12px 18px; }
+  .core-meta { display: flex; flex-direction: column; gap: 4px; }
+  .meta-title { font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; color: var(--cyan); }
+  .core-center { flex-direction: row; justify-content: center; padding: 0; gap: 0; }
+  .core-center .ring { width: 88px; height: 88px; }
+  .core-center .ring-in { width: 64px; height: 64px; }
+  .core-center .orb { width: 34px; height: 34px; }
+  #status { font-size: 0.85rem; }
+  .core-panel {
+    background: radial-gradient(circle at 18% 50%, rgba(30, 58, 138, 0.24), transparent 60%), rgba(8, 12, 28, 0.92);
+    border-color: rgba(43, 76, 184, 0.6);
+    box-shadow: 0 0 24px rgba(30, 58, 138, 0.25), inset 0 0 18px rgba(43, 76, 184, 0.08);
+  }
+  .meta-title { font-weight: 700; text-shadow: 0 0 10px rgba(43, 76, 184, 0.6); font-size: 0.8rem; }
+  #status { color: #fff; font-weight: 600; letter-spacing: 2px; }
+  .core-center { width: 112px; height: 112px; position: relative; }
+  .sweep {
+    position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0deg, rgba(43, 76, 184, 0.7) 50deg, transparent 90deg);
+    -webkit-mask: radial-gradient(circle, transparent 44%, #000 46%, #000 50%, transparent 52%);
+            mask: radial-gradient(circle, transparent 44%, #000 46%, #000 50%, transparent 52%);
+    animation: spin 3s linear infinite;
+  }
+  .core-center .orb { animation: heartbeat 1.6s ease-in-out infinite; }
+  .core-center.thinking .orb { animation: heartbeat 0.8s ease-in-out infinite; }
+  .core-center.thinking .sweep { animation-duration: 1s; }
+  .core-center.talking .orb { animation: breathe 0.35s infinite alternate; }
+  @keyframes heartbeat {
+    0%, 100% { transform: scale(1); }
+    14% { transform: scale(1.18); }
+    28% { transform: scale(0.96); }
+    42% { transform: scale(1.12); }
+    70% { transform: scale(1); }
+  }
+  .tel-row { font-size: 0.82rem; }
+  .tel-label { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 4px; }
+  .tel-label b { color: var(--cyan-soft); font-weight: 600; }
+  .bar { height: 6px; background: rgba(255, 255, 255, 0.07); border-radius: 3px; overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #5c0a14, var(--cyan)); transition: width 0.6s ease; }
+  .tel-row.ok b { color: #93a8e8; }
+  .tel-row.standby b { color: var(--amber); }
+
+  button.hud {
+    background: rgba(43, 76, 184, 0.12); border: 1px solid var(--line); color: var(--cyan-soft);
+    padding: 9px 12px; border-radius: 8px; cursor: pointer; text-align: left; font-size: 0.84rem;
+  }
+  button.hud:hover { background: rgba(43, 76, 184, 0.28); border-color: var(--cyan); }
+  button.hud.active { background: rgba(96, 130, 230, 0.22); border-color: var(--amber); color: #dbe4ff; }
+  button.hud.mic-on { background: rgba(244, 114, 182, 0.2); border-color: var(--pink); color: #dbe4ff; }
+  button.hud:disabled { opacity: 0.5; cursor: not-allowed; }
+  .proto-tag { color: var(--amber); margin-right: 6px; font-family: Consolas, monospace; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-size: 0.76rem; padding: 6px 10px; border-radius: 999px; cursor: pointer;
+    background: rgba(30, 58, 138, 0.12); border: 1px solid rgba(30, 58, 138, 0.55); color: #dbe4ff;
+  }
+  .chip:hover { background: rgba(30, 58, 138, 0.3); }
+
+  label.small { font-size: 0.74rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  input.field, textarea.field {
+    background: rgba(5, 8, 22, 0.9); border: 1px solid var(--line); color: var(--text);
+    padding: 8px 10px; border-radius: 6px; font-size: 0.84rem; outline: none; width: 100%;
+  }
+  input.field:focus, textarea.field:focus { border-color: var(--cyan); }
+  .hint { font-size: 0.73rem; color: var(--muted); line-height: 1.4; }
+  .contacts { list-style: none; font-size: 0.83rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; max-height: 100px; overflow-y: auto; }
+
+  .scanner {
+    position: relative; min-height: 150px; border: 1px dashed var(--line); border-radius: 10px;
+    background: rgba(5, 8, 22, 0.7); display: flex; align-items: center; justify-content: center;
+    overflow: hidden; text-align: center; font-size: 0.8rem; color: var(--muted); padding: 10px;
+  }
+  .scanner img, .scanner video { max-width: 100%; max-height: 200px; border-radius: 6px; }
+  .scan-line {
+    position: absolute; left: 0; right: 0; height: 2px; background: var(--cyan);
+    box-shadow: 0 0 12px var(--cyan); top: 0; display: none; animation: scan 2.5s linear infinite;
+  }
+  @keyframes scan { 0% { top: 0; } 100% { top: 100%; } }
+  .scanner.has-feed { border-style: solid; }
+
+  .chat-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  #chat {
+    flex: 1; min-height: 440px; max-height: 64vh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .msg { max-width: 86%; padding: 10px 14px; border-radius: 12px; line-height: 1.5; font-size: 0.94rem; white-space: pre-wrap; word-wrap: break-word; animation: rise 0.25s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .msg.jarvis { align-self: flex-start; background: rgba(43, 76, 184, 0.12); border: 1px solid var(--line); border-bottom-left-radius: 3px; }
+  .msg.user { align-self: flex-end; background: #5c0a14; color: #eef2ff; border-bottom-right-radius: 3px; }
+  .msg.jarvis.error { border-color: var(--warn); color: #fed7aa; }
+  .msg a.send-link {
+    display: inline-block; margin-top: 8px; background: var(--cyan); color: #0a0000;
+    padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: bold;
+  }
+  .typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); animation: blink 1s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+  form.compose { display: flex; gap: 8px; }
+  form.compose input {
+    flex: 1; padding: 13px 14px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; color: var(--text); font-size: 0.98rem; outline: none; min-width: 0;
+  }
+  form.compose input:focus { border-color: var(--cyan); }
+  form.compose button {
+    background: var(--cyan); color: #0a0000; border: none; border-radius: 10px;
+    padding: 0 20px; font-weight: bold; cursor: pointer; font-size: 0.95rem;
+  }
+  form.compose button.mic { background: rgba(43, 76, 184, 0.14); color: var(--cyan-soft); border: 1px solid var(--line); }
+  form.compose button.mic.mic-on { background: rgba(244, 114, 182, 0.25); color: #dbe4ff; border-color: var(--pink); }
+
+  /* Horror atmosphere */
+  body { background-color: #030612 !important; background-image: none !important; }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse at 50% 115%, rgba(127, 29, 29, 0.55), transparent 55%),
+      radial-gradient(ellipse at 50% -10%, rgba(30, 58, 138, 0.28), transparent 50%),
+      radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.85) 100%);
+    animation: flicker 7s infinite;
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.09;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    animation: grain 0.6s steps(3) infinite;
+  }
+  header, main { position: relative; z-index: 1; }
+  header { background: rgba(3, 6, 18, 0.9) !important; box-shadow: 0 6px 30px rgba(127, 29, 29, 0.35); }
+  h1 { animation: glitch 5s infinite; }
+  @keyframes flicker {
+    0%, 100% { opacity: 1; } 6% { opacity: 0.6; } 7% { opacity: 1; }
+    38% { opacity: 0.9; } 39% { opacity: 0.4; } 40% { opacity: 1; }
+    72% { opacity: 0.7; } 73% { opacity: 1; }
+  }
+  @keyframes grain {
+    0% { transform: translate(0, 0); } 33% { transform: translate(-3px, 2px); }
+    66% { transform: translate(2px, -3px); } 100% { transform: translate(0, 0); }
+  }
+  @keyframes glitch {
+    0%, 92%, 100% { text-shadow: 0 0 12px rgba(43, 76, 184, 0.6); transform: none; }
+    93% { text-shadow: -2px 0 #9b1c2c, 2px 0 #2b4cb8; transform: translateX(2px); }
+    95% { text-shadow: 2px 0 #9b1c2c, -2px 0 #2b4cb8; transform: translateX(-1px); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>JARVIS by Sahaj</h1>
+    <small>Tactical Assistant</small>
+  </div>
+  <div id="clock">--:--:--</div>
+</header>
+
+<main>
+  <!-- LEFT: telemetry and protocols -->
+  <aside class="panel">
+
+    <h2>Strategic Telemetry</h2>
+    <div class="tel-row" id="tel-core">
+      <div class="tel-label"><span>Neural Core Load</span><b id="core-val">--%</b></div>
+      <div class="bar"><span id="core-bar"></span></div>
+    </div>
+    <div class="tel-row ok">
+      <div class="tel-label"><span>Tactical Probability Engine</span><b>99.4%</b></div>
+      <div class="bar"><span style="width:99.4%"></span></div>
+    </div>
+    <div class="tel-row" id="tel-vision">
+      <div class="tel-label"><span>Gemini Vision Uplink</span><b id="vision-val">STANDBY</b></div>
+    </div>
+
+    <h2>Tactical Protocols</h2>
+    <button class="hud" id="p-diag"><span class="proto-tag">[01]</span>Run System Diagnostic</button>
+    <button class="hud" id="p-physics"><span class="proto-tag">[02]</span>Strategic Physics Query</button>
+    <button class="hud" id="p-media"><span class="proto-tag">[03]</span>Inspect Uploaded Media</button>
+    <button class="hud" id="p-voice"><span class="proto-tag">[04]</span>Voice Output: <span id="voice-state">ON</span></button>
+
+    <h2>Contacts</h2>
+    <ul class="contacts" id="contacts"><li>None saved yet.</li></ul>
+    <label class="small">Write or paste names and numbers, one per line
+      <textarea class="field" id="bulk" rows="3" placeholder="Rahul +91 98765 43210&#10;Mom: 9876543210"></textarea>
+    </label>
+    <button class="hud" id="bulk-save">Save all contacts</button>
+    <p class="hint">Or type: save contact Rahul +91 98765 43210</p>
+
+    <h2>Gemini Core</h2>
+    <label class="small">Your own API key (optional)
+      <input class="field" type="password" id="api-key" placeholder="From aistudio.google.com">
+    </label>
+    <label class="small">Model
+      <input class="field" type="text" id="model" value="gemini-2.0-flash">
+    </label>
+    <button class="hud" id="save-settings">Save settings</button>
+    <p class="hint">Leave empty to use the shared JARVIS core. Your key, if added, stays in this browser only.</p>
+  </aside>
+
+  <!-- CENTER: conversation -->
+  <section class="chat-col">
+    <div class="panel core-panel">
+      <div class="core core-center" id="core">
+        <div class="sweep"></div>
+        <div class="ring"><div class="ring-in"><div class="orb"></div></div></div>
+      </div>
+      <div class="core-meta">
+        <div class="meta-title">The Heart</div>
+        <div id="status">Live</div>
+      </div>
+    </div>
+    <div id="chat"></div>
+    <form class="compose" id="form" autocomplete="off">
+      <button type="button" class="mic" id="mic-btn" title="Voice input">MIC</button>
+      <input type="text" id="input" placeholder="Speak, Sir. Ask, command, or describe your media..." aria-label="Message">
+      <button type="submit">EXECUTE</button>
+    </form>
+  </section>
+
+  <!-- RIGHT: media scanner and chips -->
+  <aside class="panel">
+    <h2>Visual &amp; Video Scanner</h2>
+    <div class="scanner" id="scanner">
+      <div class="scan-line" id="scan-line"></div>
+      <div id="scanner-inner">No visual feed connected.<br>Upload media for tactical inspection.</div>
+    </div>
+    <label class="small" style="cursor:pointer;">
+      <span class="hud" style="text-align:center;display:block;">+ UPLOAD IMAGE OR VIDEO</span>
+      <input type="file" id="file" accept="image/*,video/*" style="display:none;">
+    </label>
+    <p class="hint">Supports PNG, JPG, WEBP, MP4, WEBM. Vision analysis needs a Gemini key.</p>
+    <button class="hud" id="clear-feed">Clear feed</button>
+
+    <h2>Try asking</h2>
+    <div class="chips" id="chips"></div>
+  </aside>
+</main>
+
+<script>
+(function () {
+  window.addEventListener('error', function (e) { showError('Something went wrong, Sir: ' + (e.message || 'unknown error') + '.'); });
+  window.addEventListener('unhandledrejection', function (e) { showError('A request failed, Sir: ' + ((e.reason && e.reason.message) || 'unknown error') + '.'); });
+  function showError(text) {
+    var box = document.getElementById('chat');
+    if (!box) return;
+    var div = document.createElement('div');
+    div.className = 'msg jarvis error';
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var chat = $('chat'), input = $('input'), core = $('core'), statusEl = $('status');
+  var contactsEl = $('contacts'), micBtn = $('mic-btn'), apiKeyEl = $('api-key'), modelEl = $('model');
+
+  var saved = JSON.parse(localStorage.getItem('jarvis_v4') || '{}');
+  var state = {
+    contacts: saved.contacts || {},
+    voiceOn: saved.voiceOn !== false,
+    apiKey: saved.apiKey || '',
+    model: saved.model || 'gemini-2.0-flash',
+    userName: saved.userName || '',
+    visits: (saved.visits || 0) + 1
+  };
+  var SERVER_ENABLED = true; // answers come from the hosted server when no personal key is set
+  var history = [];
+  var pendingMedia = null; // { name, mime, data, size, url }
+
+  apiKeyEl.value = state.apiKey;
+  modelEl.value = state.model;
+
+  function persist() {
+    localStorage.setItem('jarvis_v4', JSON.stringify({
+      contacts: state.contacts, voiceOn: state.voiceOn, apiKey: state.apiKey,
+      model: state.model, userName: state.userName, visits: state.visits
+    }));
+  }
+  persist();
+
+  // ---------- Look and feel ----------
+  function setMode(mode, label) {
+    core.className = 'core' + (mode ? ' ' + mode : '');
+    statusEl.textContent = label;
+  }
+
+  function clockTick() { $('clock').textContent = new Date().toLocaleTimeString(); }
+  clockTick();
+  setInterval(clockTick, 1000);
+
+  function refreshTelemetry() {
+    var load = Math.floor(Math.random() * 16) + 14;
+    $('core-val').textContent = load + '%';
+    $('core-bar').style.width = load + '%';
+    if (state.apiKey || SERVER_ENABLED) {
+      $('vision-val').textContent = 'ACTIVE';
+      $('tel-vision').className = 'tel-row ok';
+    } else {
+      $('vision-val').textContent = 'STANDBY';
+      $('tel-vision').className = 'tel-row standby';
+    }
+  }
+  refreshTelemetry();
+  setInterval(refreshTelemetry, 1500);
+
+  var chipList = ['Tell me a joke', 'Roll a die', 'Write me a haiku', 'Tell me a story', 'Give me a fun fact', 'What can you do?'];
+  chipList.forEach(function (c) {
+    var b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = c;
+    b.addEventListener('click', function () { handle(c); });
+    $('chips').appendChild(b);
+  });
+
+  function renderContacts() {
+    contactsEl.innerHTML = '';
+    var names = Object.keys(state.contacts);
+    if (!names.length) {
+      var li = document.createElement('li'); li.textContent = 'None saved yet.'; contactsEl.appendChild(li); return;
+    }
+    names.forEach(function (n) {
+      var li = document.createElement('li'); li.textContent = n + '  ' + state.contacts[n]; contactsEl.appendChild(li);
+    });
+  }
+  renderContacts();
+
+  // ---------- Messages ----------
+  function addMessage(who, text, linkUrl, linkLabel) {
+    var div = document.createElement('div');
+    div.className = 'msg ' + who;
+    div.textContent = text;
+    if (linkUrl) {
+      var a = document.createElement('a');
+      a.className = 'send-link';
+      a.href = linkUrl; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = linkLabel || 'Open';
+      div.appendChild(document.createElement('br'));
+      div.appendChild(a);
+    }
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return div;
+  }
+  function addTyping() {
+    var div = document.createElement('div');
+    div.className = 'msg jarvis';
+    div.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return div;
+  }
+
+  // ---------- Voice ----------
+  function speak(text) {
+    if (!state.voiceOn || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, '').slice(0, 600));
+      var voices = window.speechSynthesis.getVoices();
+      var pick = null, i;
+      for (i = 0; i < voices.length; i++) { if (voices[i].lang.indexOf('en-GB') !== -1) { pick = voices[i]; break; } }
+      if (!pick) for (i = 0; i < voices.length; i++) { if (voices[i].lang.indexOf('en') === 0) { pick = voices[i]; break; } }
+      if (pick) u.voice = pick;
+      u.pitch = 0.92; u.rate = 1.02;
+      u.onstart = function () { setMode('talking', 'Speaking'); };
+      u.onend = function () { setMode('', 'Live'); };
+      window.speechSynthesis.speak(u);
+    } catch (err) { setMode('', 'Live'); }
+  }
+
+  function setVoiceUI() { $('voice-state').textContent = state.voiceOn ? 'ON' : 'OFF'; $('p-voice').classList.toggle('active', state.voiceOn); }
+  setVoiceUI();
+  $('p-voice').addEventListener('click', function () {
+    state.voiceOn = !state.voiceOn; persist(); setVoiceUI();
+    if (!state.voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    addMessage('jarvis', 'Voice output ' + (state.voiceOn ? 'enabled' : 'disabled') + ', Sir.');
+  });
+
+  // ---------- Helpers ----------
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+  function greeting() {
+    var h = new Date().getHours();
+    var part = h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+    var who = state.userName ? ', ' + state.userName : ', Sir';
+    return 'Good ' + part + who + '. Welcome back. ' + (state.apiKey || SERVER_ENABLED
+      ? 'My Gemini core is linked. Ask me anything, or upload media for inspection.'
+      : 'Click SET GEMINI KEY on the left to link my full neural core, or issue a local command below.');
+  }
+
+  function safeMath(expr) {
+    if (!/^[0-9+\-*/().%\s]+$/.test(expr)) return null;
+    try {
+      var r = Function('"use strict";return (' + expr + ')')();
+      return isFinite(r) ? Number(r.toFixed(6)) : null;
+    } catch (e) { return null; }
+  }
+
+  var jokes = [
+    "Why do programmers prefer dark mode? Because light attracts bugs.",
+    "My code never has bugs. It just develops random features.",
+    "Why did the scarecrow win an award? He was outstanding in his field."
+  ];
+  var facts = [
+    "Octopuses have three hearts and blue blood.",
+    "Honey never spoils. Archaeologists have found edible honey in ancient tombs.",
+    "A day on Venus is longer than its year."
+  ];
+  var haikuLines = {
+    a: ['Silent circuits hum', 'Morning light on quiet code', 'Stars in the server'],
+    b: ['the river keeps its time', 'a thought takes the long way home', 'signals drift like snow'],
+    c: ['tomorrow asks softly', 'and every answer is a door', 'hope is a small bright engine']
+  };
+
+  function prepareMessage(channel, number, body, label) {
+    var url = channel === 'whatsapp'
+      ? 'https://wa.me/' + number.replace(/\D/g, '') + '?text=' + encodeURIComponent(body)
+      : 'sms:' + number.replace(/\s+/g, '') + '?body=' + encodeURIComponent(body);
+    var name = channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
+    return {
+      reply: 'Message ready for ' + (label || number) + ' on ' + name + '. Tap below to send. I cannot press send for you from a browser page.',
+      link: url, linkLabel: 'Open ' + name + ' and send'
+    };
+  }
+
+  function localBrain(raw) {
+    var text = raw.trim(), lower = text.toLowerCase(), m;
+
+    m = text.match(/^(?:my name is|call me)\s+([a-z][a-z'-]{1,20})\b/i);
+    if (m) {
+      state.userName = m[1].charAt(0).toUpperCase() + m[1].slice(1); persist();
+      return { reply: 'A pleasure, ' + state.userName + '. I will remember that.' };
+    }
+    if (/^(hi|hello|hey|yo|ahoy|good (morning|evening|afternoon))\b/.test(lower)) return { reply: greeting() };
+    if (/how are you/.test(lower)) return { reply: 'Running at full capacity, Sir. All systems nominal.' };
+    if (/thank/.test(lower)) return { reply: 'Always a pleasure, Sir.' };
+    if (/who are you|your name/.test(lower)) {
+      return { reply: 'I am J.A.R.V.I.S., created by Sahaj. I handle calls, messages, contacts, media inspection, and with a Gemini key, real reasoning.' };
+    }
+    if (/what can you do|help/.test(lower)) {
+      return { reply: 'Commands:\n- Calls: call <name> or call <number>\n- Messages: whatsapp <number> <text>, sms <number> <text>, email <address> <text>\n- Contacts: save contact <name> <number>, or use the list box, then message <name> <text>\n- Media: use the scanner on the right, then ask about it\n- Creative: joke, fun fact, haiku, story, roll a die, flip a coin\n- Tools: time, date, math like 12*7+5' };
+    }
+
+    if (/joke/.test(lower)) return { reply: pick(jokes) };
+    if (/fun fact|fact/.test(lower)) return { reply: pick(facts) };
+    if (/flip.*coin|coin toss|heads or tails/.test(lower)) return { reply: 'It landed on ' + (Math.random() < 0.5 ? 'heads' : 'tails') + ', Sir.' };
+    if (/roll.*die|roll.*dice|\bdice\b|\bdie\b/.test(lower)) return { reply: 'The die shows a ' + (Math.floor(Math.random() * 6) + 1) + '.' };
+    if (/haiku|poem/.test(lower)) return { reply: [pick(haikuLines.a), pick(haikuLines.b), pick(haikuLines.c)].join('\n') };
+    if (/story/.test(lower)) return { reply: 'Once, in a city that never slept, an AI named Ada found a letter hidden inside a line of code. It read: find the one who is still awake.' };
+
+    if (lower === 'time') return { reply: 'It is ' + new Date().toLocaleTimeString() + ', Sir.' };
+    if (lower === 'date' || lower === 'what day is it') return { reply: 'Today is ' + new Date().toDateString() + '.' };
+    if (lower === 'run system diagnostic' || lower === 'diagnostic' || lower === 'status') {
+      return { reply: 'Diagnostic complete, Sir.\n- Neural core: ' + $('core-val').textContent + ' load\n- Tactical probability engine: 99.4%\n- Gemini vision uplink: ' + (state.apiKey ? 'ACTIVE' : 'STANDBY') + '\n- Saved contacts: ' + Object.keys(state.contacts).length + '\n- Media feed: ' + (pendingMedia ? pendingMedia.name : 'none') + '\n- Voice output: ' + (state.voiceOn ? 'ON' : 'OFF') };
+    }
+    var math = safeMath(text);
+    if (math !== null && /[0-9]/.test(text) && /[+\-*/%]/.test(text)) return { reply: 'That comes to ' + math + '.' };
+
+    if (lower === 'contacts') {
+      var names = Object.keys(state.contacts);
+      return { reply: names.length ? names.map(function (n) { return n + ': ' + state.contacts[n]; }).join('\n') : 'No contacts saved yet.' };
+    }
+
+    m = text.match(/^call\s+(.+)$/i);
+    if (m) {
+      var target = m[1].trim();
+      if (/^\+?\d[\d\s-]{6,}$/.test(target)) {
+        return { reply: 'Ready to call ' + target + '. Tap below to open the dialer.', link: 'tel:' + target.replace(/[\s-]/g, ''), linkLabel: 'Call now' };
+      }
+      var ckey = Object.keys(state.contacts).filter(function (n) { return n.toLowerCase() === target.toLowerCase(); })[0];
+      if (ckey) return { reply: 'Calling ' + ckey + '. Tap below to open the dialer.', link: 'tel:' + state.contacts[ckey].replace(/[\s-]/g, ''), linkLabel: 'Call ' + ckey };
+      return { reply: 'I have no contact named ' + target + '. Save one first, Sir.' };
+    }
+
+    m = text.match(/^save contact\s+(.+?)\s+(\+?\d[\d\s-]{6,})$/i);
+    if (m) {
+      state.contacts[m[1].trim()] = m[2].trim(); persist(); renderContacts();
+      return { reply: 'Saved ' + m[1].trim() + ' at ' + m[2].trim() + '.' };
+    }
+
+    m = text.match(/^(?:send\s+)?(whatsapp|sms|text)\s+(?:to\s+)?(\+?\d[\d\s-]{6,})\s*[:,-]?\s*(.+)$/i);
+    if (m) return prepareMessage(m[1].toLowerCase() === 'whatsapp' ? 'whatsapp' : 'sms', m[2].trim(), m[3].trim(), null);
+
+    m = text.match(/^(?:send\s+)?(?:email|mail)\s+(?:to\s+)?(\S+@\S+)\s*[:,-]?\s*(.+)$/i);
+    if (m) {
+      return { reply: 'Email drafted to ' + m[1] + '. Tap below to open it in your mail app.', link: 'mailto:' + m[1] + '?body=' + encodeURIComponent(m[2].trim()), linkLabel: 'Open email and send' };
+    }
+
+    m = text.match(/^(?:message|whatsapp|text)\s+([a-z][a-z .'-]*?)\s+(.+)$/i);
+    if (m) {
+      var key = Object.keys(state.contacts).filter(function (n) { return n.toLowerCase() === m[1].toLowerCase(); })[0];
+      if (key) return prepareMessage('whatsapp', state.contacts[key], m[2].trim(), key);
+      return { reply: 'I have no contact named ' + m[1] + '. Save one with: save contact ' + m[1] + ' <number>' };
+    }
+
+    return null;
+  }
+
+  // ---------- Gemini ----------
+  function askGemini(userText, media) {
+    var parts = [{ text: userText }];
+    if (media && media.data) parts.push({ inline_data: { mime_type: media.mime, data: media.data } });
+    var contents = history.slice(-12).concat([{ role: 'user', parts: parts }]);
+
+    if (!state.apiKey) {
+      return fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: contents })
+      }).then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) throw new Error(data.error || 'Request failed');
+          return data.text;
+        });
+      });
+    }
+
+    var system = 'You are JARVIS, created by Sahaj: a calm, witty, highly capable assistant with a dry British sense of humor. ' +
+      'Address the user as "Sir" occasionally. Answer any question helpfully and accurately. ' +
+      'When given an image or video, describe what matters and what you can see. ' +
+      'Replies are read aloud, so avoid markdown symbols and long lists.' +
+      (state.userName ? ' The user is called ' + state.userName + '.' : '');
+    var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(state.model) + ':generateContent';
+    return fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.apiKey },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: contents })
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok) throw new Error((data.error && data.error.message) || 'Request failed');
+        return data.candidates[0].content.parts[0].text;
+      });
+    });
+  }
+
+  // ---------- Flow ----------
+  function handle(raw) {
+    var text = (raw || '').trim();
+    if (!text) return;
+    addMessage('user', text);
+    setMode('thinking', 'Thinking');
+
+    var local = localBrain(text);
+    if (local) {
+      var typing = addTyping();
+      setTimeout(function () {
+        typing.remove();
+        addMessage('jarvis', local.reply, local.link, local.linkLabel);
+        speak(local.reply.split('\n')[0]);
+        if (!state.voiceOn) setMode('', 'Live');
+      }, 300 + Math.random() * 300);
+      return;
+    }
+
+    var wantsMedia = !!pendingMedia;
+    if (!state.apiKey && !SERVER_ENABLED) {
+      var t2 = addTyping();
+      setTimeout(function () {
+        t2.remove();
+        var line = wantsMedia
+          ? 'I have your media feed, Sir, but my vision analysis needs a Gemini key. Click SET GEMINI KEY on the left.'
+          : "That needs my Gemini core, Sir. Link a key on the left, or try 'help' for local commands.";
+        addMessage('jarvis', line);
+        speak(line);
+        setMode('', 'Live');
+      }, 400);
+      return;
+    }
+
+    var thinking = addTyping();
+    var media = wantsMedia ? pendingMedia : null;
+    askGemini(text, media).then(function (answer) {
+      thinking.remove();
+      history.push({ role: 'user', parts: [{ text: media ? '[media: ' + media.name + '] ' + text : text }] });
+      history.push({ role: 'model', parts: [{ text: answer }] });
+      addMessage('jarvis', answer);
+      speak(answer);
+      if (!state.voiceOn) setMode('', 'Live');
+    }).catch(function (err) {
+      thinking.remove();
+      addMessage('jarvis', 'Uplink error, Sir: ' + err.message).classList.add('error');
+      setMode('', 'Live');
+    });
+  }
+
+  // ---------- Media scanner ----------
+  function clearFeed() {
+    if (pendingMedia && pendingMedia.url) URL.revokeObjectURL(pendingMedia.url);
+    pendingMedia = null;
+    $('scanner-inner').innerHTML = 'No visual feed connected.<br>Upload media for tactical inspection.';
+    $('scanner').classList.remove('has-feed');
+    $('scan-line').style.display = 'none';
+  }
+
+  function handleUpload(file) {
+    if (!file) return;
+    if (file.size > (state.apiKey ? 15 : 4) * 1024 * 1024) {
+      addMessage('jarvis', 'That file is over 15 MB, Sir. Please choose a smaller one.').classList.add('error');
+      return;
+    }
+    clearFeed();
+    var url = URL.createObjectURL(file);
+    var inner = $('scanner-inner');
+    inner.innerHTML = '';
+    if (file.type.indexOf('image/') === 0) {
+      var img = document.createElement('img'); img.src = url; inner.appendChild(img);
+    } else if (file.type.indexOf('video/') === 0) {
+      var vid = document.createElement('video'); vid.src = url; vid.controls = true; vid.muted = true; inner.appendChild(vid);
+    }
+    $('scanner').classList.add('has-feed');
+    var scan = $('scan-line');
+    scan.style.display = 'block';
+    setTimeout(function () { scan.style.display = 'none'; }, 4000);
+
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      pendingMedia = { name: file.name, mime: file.type || 'application/octet-stream', data: e.target.result.split(',')[1], size: file.size, url: url };
+      var kb = (file.size / 1024).toFixed(1);
+      var msg = 'Visual feed "' + file.name + '" (' + kb + ' KB) locked on, Sir. ' +
+        (state.apiKey ? 'Ask me anything about it, or type inspect to get my assessment.' : 'Link a Gemini key to analyse it.');
+      addMessage('jarvis', msg);
+      speak(msg);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  $('file').addEventListener('change', function (e) { handleUpload(e.target.files[0]); e.target.value = ''; });
+  $('p-media').addEventListener('click', function () { $('file').click(); });
+  $('clear-feed').addEventListener('click', function () {
+    clearFeed();
+    addMessage('jarvis', 'Visual feed cleared, Sir.');
+  });
+
+  // ---------- Protocols ----------
+  $('p-diag').addEventListener('click', function () { handle('run system diagnostic'); });
+  $('p-physics').addEventListener('click', function () {
+    input.value = 'Physics: ';
+    input.focus();
+  });
+
+  // ---------- Settings ----------
+  $('save-settings').addEventListener('click', function () {
+    state.apiKey = apiKeyEl.value.trim();
+    state.model = modelEl.value.trim() || 'gemini-2.0-flash';
+    persist();
+    refreshTelemetry();
+    addMessage('jarvis', state.apiKey ? 'Gemini core linked, Sir. Full neural uplink online.' : 'Gemini key cleared. Running on local protocols.');
+  });
+
+  // ---------- Contacts ----------
+  $('bulk-save').addEventListener('click', function () {
+    var added = 0, skipped = [];
+    $('bulk').value.split('\n').forEach(function (line) {
+      var t = line.trim();
+      if (!t) return;
+      var mm = t.match(/^(.+?)\s*[:,-]?\s*(\+?\d[\d\s-]{6,})$/);
+      if (mm) { state.contacts[mm[1].trim()] = mm[2].trim(); added++; }
+      else skipped.push(t);
+    });
+    persist(); renderContacts(); $('bulk').value = '';
+    var msg = 'Saved ' + added + ' contact' + (added === 1 ? '' : 's') + ', Sir.';
+    if (skipped.length) msg += ' I could not read: ' + skipped.join('; ') + '. Use the format Name Number.';
+    addMessage('jarvis', msg);
+  });
+
+  // ---------- Input and voice ----------
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = input.value; input.value = ''; handle(v);
+  });
+
+  var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var recognition = null;
+  if (Rec) {
+    recognition = new Rec();
+    recognition.lang = 'en-US';
+    recognition.onstart = function () { micBtn.classList.add('mic-on'); setMode('listening', 'Listening'); };
+    recognition.onend = function () { micBtn.classList.remove('mic-on'); if (core.classList.contains('listening')) setMode('', 'Live'); };
+    recognition.onresult = function (e) { handle(e.results[0][0].transcript); };
+    recognition.onerror = function () { micBtn.classList.remove('mic-on'); setMode('', 'Live'); };
+  } else {
+    micBtn.disabled = true;
+    micBtn.title = 'Voice needs Chrome or Edge';
+  }
+  micBtn.addEventListener('click', function () {
+    if (!recognition) return;
+    try { recognition.start(); }
+    catch (err) { addMessage('jarvis', 'The microphone is busy or blocked, Sir. Allow microphone access and try again.').classList.add('error'); }
+  });
+
+  // ---------- Opening ----------
+  addMessage('jarvis', greeting());
+})();
+</script>
+</body>
+</html>
